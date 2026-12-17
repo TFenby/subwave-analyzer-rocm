@@ -112,6 +112,10 @@ docker compose logs analyzer | grep 'analysis device'   # after the first CLAP/D
 # → analysis device: cuda (AMD Radeon ...)
 ```
 
+Trust the second one. The first can say `True` for a card that cannot run
+anything; the analyzer tests the card before using it and, if that fails, logs
+`CUDA self-test failed` and `analysis device: cpu` and carries on, slowly.
+
 `ANALYZE_DEVICE=cpu` in `.env` forces CPU without dropping the overlay, same
 as upstream's CUDA flavour.
 
@@ -121,9 +125,13 @@ lacks a CLAP vector or vocal ranges and fills them in. No full re-analysis.
 
 ## Unsupported cards
 
-ROCm only supports a short list of GPUs. On others torch still finds the card
-and then every kernel fails with `HIP error: invalid device function`,
-because the wheel ships compiled kernels for a fixed set of architectures.
+ROCm only supports a short list of GPUs, because the wheel ships compiled
+kernels for a fixed set of architectures. On others torch still finds the card,
+but the analyzer's self-test fails with `HIP error: invalid device function`
+and analysis falls back to the CPU (before upstream 1.33 there was no self-test
+and every track's CLAP and vocal pass failed instead). The warning may suggest
+an `ANALYZER_CUDA_TAG`: ignore it, those are NVIDIA images.
+
 Presenting the card as a supported sibling via `HSA_OVERRIDE_GFX_VERSION`
 usually works; the compose file has the line commented out. Known community
 values:
@@ -139,7 +147,7 @@ to none rather than failing the job.
 ## Build locally
 
 ```
-docker build --build-arg UPSTREAM_TAG=1.28.0 -t subwave-analyzer-rocm .
+docker build --build-arg UPSTREAM_TAG=1.37.0 -t subwave-analyzer-rocm .
 ```
 
 `UPSTREAM_TAG` is any tag of `ghcr.io/perminder-klair/subwave-analyzer-heavy`.

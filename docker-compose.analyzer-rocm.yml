@@ -70,20 +70,29 @@ services:
       - DEMUCS_OVERLAP=${DEMUCS_OVERLAP:-}
       - ANALYZE_SECONDS=${ANALYZE_SECONDS:-}
       - ANALYZE_CONCURRENCY=${ANALYZE_CONCURRENCY:-}
+      # Whole-file loudness/edges: CPU-only jobs in their own lane. Same
+      # concurrency value on BOTH hosts, like ANALYZE_CONCURRENCY.
+      - ANALYZE_WHOLE_FILE_CONCURRENCY=${ANALYZE_WHOLE_FILE_CONCURRENCY:-}
+      - ANALYZE_WHOLE_FILE_TIMEOUT_S=${ANALYZE_WHOLE_FILE_TIMEOUT_S:-}
       - ANALYZE_CLAP_WINDOWS=${ANALYZE_CLAP_WINDOWS:-}
       - ANALYZE_OUTRO_SECONDS=${ANALYZE_OUTRO_SECONDS:-}
+      # Beat This! bar grids (opt-in, value `beat-this`); runs on the CPU.
+      - ANALYZE_DOWNBEATS=${ANALYZE_DOWNBEATS:-}
+      - ANALYZE_DOWNBEAT_THREADS=${ANALYZE_DOWNBEAT_THREADS:-}
       - HF_TOKEN=${HF_TOKEN:-}
       # Cards ROCm does not officially support (e.g. Navi 24 RX 6400/6500 XT,
-      # gfx1034) need presenting as a supported sibling, or every kernel fails
-      # with "HIP error: invalid device function". Uncomment and set for your
-      # card; leave commented on a supported GPU. README "Unsupported cards".
+      # gfx1034) need presenting as a supported sibling, or the analyzer logs
+      # "HIP error: invalid device function" and falls back to the CPU.
+      # Uncomment and set for your card; leave commented on a supported GPU.
+      # README "Unsupported cards".
       # - HSA_OVERRIDE_GFX_VERSION=10.3.0
     volumes:
       - analyzer-cache:/opt/analyzer/hf-cache
-      # Whole home, not just ~/.cache: torch-hub (Demucs weights), numba JIT
-      # and the MIOpen compiled-kernel cache live in ~/.cache, but MIOpen's
-      # tuning DB defaults to ~/.config/miopen. Both make the first GPU pass
-      # slow; losing either on recreate repeats it.
+      # Whole home, not just ~/.cache: torch-hub (Demucs weights) and the
+      # MIOpen compiled-kernel cache live in ~/.cache, but MIOpen's tuning DB
+      # defaults to ~/.config/miopen. Both make the first GPU pass slow; losing
+      # either on recreate repeats it. (The numba cache is in the image, outside
+      # this volume.)
       - analyzer-home:/home/subwave
       # C: the three station paths the analyzer touches, at the exact paths
       # the controller hands over. Staged audio is read-only.

@@ -20,6 +20,12 @@ RUN set -eu; py=/opt/analyzer/venv/bin/python; \
       --extra-index-url https://pypi.org/simple \
       "torch==${v}+rocm${ROCM}" "torchaudio==${v}+rocm${ROCM}" && \
     $py -c "import torch, torchaudio, demucs, transformers; assert torch.version.hip, torch.__version__"
+# Upstream ships librosa's numba kernels pre-compiled, because workers compiling
+# them at the same time can tear the cache and crash-loop. Its cache sits under
+# the home dir, which our compose covers with a volume: one created by an older
+# image would hide it. Keep it outside the volume.
+RUN cp -a "$NUMBA_CACHE_DIR" /opt/analyzer/numba-cache
+ENV NUMBA_CACHE_DIR=/opt/analyzer/numba-cache
 USER 10001:10001
 # Links the ghcr package to this repo on push (so it shows under Packages and
 # the publish workflow's GITHUB_TOKEN can write to it).
