@@ -30,3 +30,9 @@ USER 10001:10001
 # Links the ghcr package to this repo on push (so it shows under Packages and
 # the publish workflow's GITHUB_TOKEN can write to it).
 LABEL org.opencontainers.image.source=https://github.com/TFenby/subwave-analyzer-rocm
+# Our own revision, published as <upstream>-r<REVISION>. Bump it with any change
+# to this file: the publish workflow only builds tags that do not exist yet.
+# It never resets, so a new upstream release needs no commit here.
+ARG REVISION=1
+ARG UPSTREAM_TAG
+LABEL org.opencontainers.image.version=${UPSTREAM_TAG}-r${REVISION}

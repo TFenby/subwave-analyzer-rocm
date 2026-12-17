@@ -6,9 +6,24 @@ wheels in place of the CPU ones. Everything else is byte-for-byte upstream's
 `subwave-analyzer-heavy`; the analyzer picks the GPU on its own because ROCm
 torch reports AMD cards through `torch.cuda.is_available()`.
 
-Tags track upstream releases (`latest`, `1.28.0`, `1.28`, …) so
-`SUBWAVE_VERSION` pins work unchanged. Rebuilt automatically when upstream
-releases.
+## Tags
+
+| Tag | Moves? | What it is |
+| --- | --- | --- |
+| `1.37.0-r1` | never | upstream 1.37.0 with revision 1 of this repo's packaging |
+| `1.37.0`, `1.37`, `latest` | yes | the newest revision for that upstream version |
+
+The plain tags match upstream's, so `SUBWAVE_VERSION` pins work unchanged. To
+hold the analyzer on one exact build, set `ANALYZER_ROCM_TAG=1.37.0-r1` in
+`.env`; it wins over `SUBWAVE_VERSION` for this image only. Each `-r` build has
+a matching git tag and GitHub release here. Images published before `-r1` only
+have the plain tags.
+
+Rebuilt automatically when upstream releases. The revision is `ARG REVISION` in
+the `Dockerfile`: bump it to publish a change of ours. It does not reset when
+upstream's version changes.
+
+## Requirements
 
 The host needs only the `amdgpu` kernel driver; the ROCm userspace ships in
 the image. It is large: the ROCm torch wheel alone unpacks to 21 GB (10 GB of

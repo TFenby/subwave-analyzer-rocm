@@ -1,5 +1,6 @@
-# Rebuild on top of upstream's latest release. Hourly cron skips (in ~12 s)
-# when our ghcr already has that version; a manual dispatch always builds.
+# Publish <upstream>-r<REVISION> (REVISION is in the Dockerfile) and move the
+# plain <upstream>, <minor> and latest tags to it. Skips (in ~12 s) when that
+# exact tag exists, so each -r tag is built once: to rebuild, bump REVISION.
 # Hourly, not daily: GitHub starts scheduled runs 6-10 h late on this repo,
 # so a daily poll left a new release unbuilt for up to ~34 h.
 name: publish
@@ -9,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # the git tag and release
   packages: write
 
 jobs:
@@ -26,7 +27,10 @@ jobs:
           set -eu
           tag=$(gh api repos/perminder-klair/subwave/releases/latest --jq .tag_name)
           ver=${tag#v}
+          rev=$(sed -n 's/^ARG REVISION=//p' Dockerfile)
+          [[ $rev =~ ^[0-9]+$ ]] || { echo "bad REVISION in Dockerfile: '$rev'" >&2; exit 1; }
           echo "ver=$ver" >> "$GITHUB_OUTPUT"
+          echo "release=$ver-r$rev" >> "$GITHUB_OUTPUT"
           echo "minor=${ver%.*}" >> "$GITHUB_OUTPUT"
           # Image names must be lowercase; the owner login is not.
           echo "image=ghcr.io/${OWNER,,}/subwave-analyzer-rocm" >> "$GITHUB_OUTPUT"
@@ -38,9 +42,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - id: exists
-        if: github.event_name == 'schedule'
         run: |
-          if docker buildx imagetools inspect "${{ steps.ver.outputs.image }}:${{ steps.ver.outputs.ver }}" >/dev/null 2>&1; then
+          if docker buildx imagetools inspect "${{ steps.ver.outputs.image }}:${{ steps.ver.outputs.release }}" >/dev/null 2>&1; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -61,6 +64,16 @@ jobs:
           push: true
           build-args: UPSTREAM_TAG=${{ steps.ver.outputs.ver }}
           tags: |
+            ${{ steps.ver.outputs.image }}:${{ steps.ver.outputs.release }}
             ${{ steps.ver.outputs.image }}:${{ steps.ver.outputs.ver }}
             ${{ steps.ver.outputs.image }}:${{ steps.ver.outputs.minor }}
             ${{ steps.ver.outputs.image }}:latest
+
+      - if: steps.exists.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.ver.outputs.ver }}
+          RELEASE: ${{ steps.ver.outputs.release }}
+        run: |
+          gh release create "$RELEASE" --target "$GITHUB_SHA" --title "$RELEASE" --generate-notes \
+            --notes "Built on upstream [v$VER](https://github.com/perminder-klair/subwave/releases/tag/v$VER)."
