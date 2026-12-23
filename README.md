@@ -2,26 +2,38 @@
 
 [SUB/WAVE](https://github.com/perminder-klair/subwave)'s heavy analyzer image
 (CLAP "sounds-like" embeddings + Demucs vocal ranges) with AMD ROCm torch
-wheels in place of the CPU ones. Everything else is byte-for-byte upstream's
-`subwave-analyzer-heavy`; the analyzer picks the GPU on its own because ROCm
+wheels in place of the CPU ones. The analyzer code is upstream's
+`subwave-analyzer-heavy`, untouched; it picks the GPU on its own because ROCm
 torch reports AMD cards through `torch.cuda.is_available()`.
 
 ## Tags
 
+Tags are `<upstream version>-r<our revision>`:
+
 | Tag | Moves? | What it is |
 | --- | --- | --- |
-| `1.37.0-r1` | never | upstream 1.37.0 with revision 1 of this repo's packaging |
-| `1.37.0`, `1.37`, `latest` | yes | the newest revision for that upstream version |
+| `1.39.0-r1` | never | upstream 1.39.0 with revision 1 of this repo's packaging |
+| `1.39.0` | yes | the newest revision built on upstream 1.39.0 |
+| `1.39`, `latest` | yes | the newest build for upstream 1.39.x, or of all |
 
 The plain tags match upstream's, so `SUBWAVE_VERSION` pins work unchanged. To
-hold the analyzer on one exact build, set `ANALYZER_ROCM_TAG=1.37.0-r1` in
-`.env`; it wins over `SUBWAVE_VERSION` for this image only. Each `-r` build has
-a matching git tag and GitHub release here. Images published before `-r1` only
-have the plain tags.
+hold the analyzer on one exact build, set `ANALYZER_ROCM_TAG=1.39.0-r1` in
+`.env`; it wins over `SUBWAVE_VERSION` for this image only, so move it yourself
+when you update the station.
 
-Rebuilt automatically when upstream releases. The revision is `ARG REVISION` in
-the `Dockerfile`: bump it to publish a change of ours. It does not reset when
-upstream's version changes.
+Each `-r` build has a matching git tag and
+[release](https://github.com/TFenby/subwave-analyzer-rocm/releases). They start
+at `1.37.0-r1`; older versions only have the plain tags.
+
+**New upstream version:** built automatically, usually within a few hours. The
+check is scheduled hourly but GitHub often starts it late; running the
+`publish` workflow by hand skips the wait. It follows upstream's *latest*
+release, which a new version becomes only once its CLI binaries are attached.
+
+**Change of ours:** bump `ARG REVISION` in the `Dockerfile`. The next run
+publishes it on the current upstream version; older versions are not rebuilt.
+The revision does not reset when upstream's version changes, so `-r2` is the
+same packaging on every version that has it.
 
 ## Requirements
 
@@ -62,8 +74,9 @@ its own on the GPU host, with one reachability block uncommented:
 Set `ANALYZE_CONCURRENCY` to the same value on both hosts.
 
 That gives you bpm, key, loudness, structure, CLAP vectors and vocal ranges.
-Two features additionally need the analyzer to **write** into the station's
-state: the stem cache and stem-blend transitions. For those, add NFS:
+Stem features additionally need the analyzer to **write** into the station's
+state: the stem cache, and the Stem Blend and Stem Beats transitions made from
+it. For those, add NFS:
 
 ### NFS for stems and blends
 
@@ -162,7 +175,7 @@ to none rather than failing the job.
 ## Build locally
 
 ```
-docker build --build-arg UPSTREAM_TAG=1.37.0 -t subwave-analyzer-rocm .
+docker build --build-arg UPSTREAM_TAG=1.39.0 -t subwave-analyzer-rocm .
 ```
 
 `UPSTREAM_TAG` is any tag of `ghcr.io/perminder-klair/subwave-analyzer-heavy`.

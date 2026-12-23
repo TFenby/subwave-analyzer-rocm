@@ -22,7 +22,7 @@
 #
 # .env on the host running this file:
 #   SUBWAVE_VERSION=latest          # same tag the station runs
-#   ANALYZER_ROCM_TAG=1.37.0-r1     # optional: pin one exact build of this image
+#   ANALYZER_ROCM_TAG=1.39.0-r1     # optional: pin one exact build of this image
 #   VIDEO_GID=44 RENDER_GID=105     # getent group video render
 #   ANALYZE_CONCURRENCY=1           # same value on BOTH hosts; keep 1 on 4 GB
 #   REMOTE_NETWORK=subwave-remote   # B/C with the overlay
